@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PriceDropper – Smart Discount Calculator</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #ff7e5f, #feb47b);
+      padding: 16px;
+    }
+
+    .calculator {
+      background: #ffffff;
+      width: 100%;
+      max-width: 400px;
+      padding: 30px 28px;
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 30px;
+      color: #e8590c;
+      letter-spacing: 1px;
+    }
+
+    .header p {
+      font-size: 14px;
+      color: #777;
+      margin-top: 4px;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 6px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 16px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    .form-group input:focus {
+      border-color: #ff7e5f;
+    }
+
+    .form-group input.invalid {
+      border-color: #e03131;
+      background-color: #fff5f5;
+    }
+
+    .error {
+      color: #e03131;
+      font-size: 13px;
+      margin-top: 5px;
+      min-height: 16px;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .buttons button {
+      flex: 1;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.3s;
+    }
+
+    .buttons button:hover {
+      opacity: 0.9;
+    }
+
+    .buttons button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-calculate {
+      background: #ff7e5f;
+      color: #fff;
+    }
+
+    .btn-reset {
+      background: #e9ecef;
+      color: #333;
+    }
+
+    .result {
+      display: none;
+      margin-top: 24px;
+      padding: 18px;
+      background: #fff4e6;
+      border-left: 5px solid #ff7e5f;
+      border-radius: 8px;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 15px;
+      color: #444;
+    }
+
+    .result-row.final {
+      border-top: 1px dashed #ccc;
+      margin-top: 6px;
+      padding-top: 10px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #2b8a3e;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="calculator">
+    <div class="header">
+      <h1>PriceDropper</h1>
+      <p>Smart Discount Calculator</p>
+    </div>
+
+    <form id="discountForm" novalidate>
+      <div class="form-group">
+        <label for="price">Original Price (₹)</label>
+        <input type="text" id="price" placeholder="e.g. 1500" inputmode="decimal">
+        <div class="error" id="priceError"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="discount">Discount (%)</label>
+        <input type="text" id="discount" placeholder="e.g. 20" inputmode="decimal">
+        <div class="error" id="discountError"></div>
+      </div>
+
+      <div class="buttons">
+        <button type="submit" class="btn-calculate">Calculate</button>
+        <button type="button" class="btn-reset" id="resetBtn">Reset</button>
+      </div>
+    </form>
+
+    <div class="result" id="result">
+      <div class="result-row">
+        <span>Original Price:</span>
+        <span id="originalPrice"></span>
+      </div>
+      <div class="result-row">
+        <span>Discount:</span>
+        <span id="discountPercent"></span>
+      </div>
+      <div class="result-row">
+        <span>You Save:</span>
+        <span id="savedAmount"></span>
+      </div>
+      <div class="result-row final">
+        <span>Final Amount:</span>
+        <span id="finalAmount"></span>
+      </div>
+    </div>
+
+    <div class="footer">© 2026 PriceDropper</div>
+  </div>
+
+  <script>
+    // Get references to page elements
+    const form = document.getElementById("discountForm");
+    const priceInput = document.getElementById("price");
+    const discountInput = document.getElementById("discount");
+    const priceError = document.getElementById("priceError");
+    const discountError = document.getElementById("discountError");
+    const resultBox = document.getElementById("result");
+    const resetBtn = document.getElementById("resetBtn");
+
+    // Check whether a value is a valid number (digits with optional decimal point)
+    function isValidNumber(value) {
+      const numberPattern = /^\d+(\.\d+)?$/;
+      return numberPattern.test(value.trim());
+    }
+
+    // Show an error message on an input field
+    function showError(input, errorElement, message) {
+      input.classList.add("invalid");
+      errorElement.textContent = message;
+    }
+
+    // Clear an error message from an input field
+    function clearError(input, errorElement) {
+      input.classList.remove("invalid");
+      errorElement.textContent = "";
+    }
+
+    // Validate the price input
+    function validatePrice() {
+      const value = priceInput.value;
+      if (value.trim() === "") {
+        showError(priceInput, priceError, "Please enter the price.");
+        return false;
+      }
+      if (!isValidNumber(value)) {
+        showError(priceInput, priceError, "Only numbers are allowed.");
+        return false;
+      }
+      if (parseFloat(value) <= 0) {
+        showError(priceInput, priceError, "Price must be greater than 0.");
+        return false;
+      }
+      clearError(priceInput, priceError);
+      return true;
+    }
+
+    // Validate the discount input
+    function validateDiscount() {
+      const value = discountInput.value;
+      if (value.trim() === "") {
+        showError(discountInput, discountError, "Please enter the discount.");
+        return false;
+      }
+      if (!isValidNumber(value)) {
+        showError(discountInput, discountError, "Only numbers are allowed.");
+        return false;
+      }
+      if (parseFloat(value) > 100) {
+        showError(discountInput, discountError, "Discount cannot exceed 100%.");
+        return false;
+      }
+      clearError(discountInput, discountError);
+      return true;
+    }
+
+    // Calculate the discount amount
+    function calculateDiscountAmount(price, discount) {
+      return (price * discount) / 100;
+    }
+
+    // Calculate the final amount after discount
+    function calculateFinalAmount(price, discountAmount) {
+      return price - discountAmount;
+    }
+
+    // Format a number as Indian Rupees
+    function formatCurrency(amount) {
+      return "₹" + amount.toFixed(2);
+    }
+
+    // Display the results on the page
+    function displayResult(price, discount, saved, finalAmount) {
+      document.getElementById("originalPrice").textContent = formatCurrency(price);
+      document.getElementById("discountPercent").textContent = discount + "%";
+      document.getElementById("savedAmount").textContent = formatCurrency(saved);
+      document.getElementById("finalAmount").textContent = formatCurrency(finalAmount);
+      resultBox.style.display = "block";
+    }
+
+    // Handle the Calculate button
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+
+      const priceOk = validatePrice();
+      const discountOk = validateDiscount();
+
+      if (!priceOk || !discountOk) {
+        resultBox.style.display = "none";
+        return;
+      }
+
+      const price = parseFloat(priceInput.value);
+      const discount = parseFloat(discountInput.value);
+
+      const saved = calculateDiscountAmount(price, discount);
+      const finalAmount = calculateFinalAmount(price, saved);
+
+      displayResult(price, discount, saved, finalAmount);
+    });
+
+    // Block non-numeric characters while typing (allow digits and one decimal point)
+    function allowOnlyNumbers(event) {
+      const input = event.target;
+      const cleaned = input.value
+        .replace(/[^0-9.]/g, "")
+        .replace(/(\..*)\./g, "$1");
+      if (input.value !== cleaned) {
+        input.value = cleaned;
+      }
+    }
+
+    priceInput.addEventListener("input", allowOnlyNumbers);
+    discountInput.addEventListener("input", allowOnlyNumbers);
+
+    // Handle the Reset button
+    resetBtn.addEventListener("click", function () {
+      form.reset();
+      clearError(priceInput, priceError);
+      clearError(discountInput, discountError);
+      resultBox.style.display = "none";
+      priceInput.focus();
+    });
+  </script>
+
+</body>
+</html>
